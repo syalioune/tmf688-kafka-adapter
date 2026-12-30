@@ -1,0 +1,6 @@
+# Use together with docker-compose.no-auth.yml and docker-compose.monitoring.yml: Prometheus scrapes without a token.
+services:
+  prometheus:
+    volumes: !override
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro

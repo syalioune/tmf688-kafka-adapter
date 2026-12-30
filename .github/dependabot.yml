@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Must match the Connect workers; bump by hand together with the images.
+      - dependency-name: org.apache.kafka:connect-api
+  - package-ecosystem: docker
+    directories:
+      - /deploy/adapter
+      - /deploy/connect
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /deploy
+    schedule:
+      interval: weekly
+    ignore:
+      # Same version as connect-api and the Connect image.
+      - dependency-name: apache/kafka
+  - package-ecosystem: pip
+    directory: /docs
+    schedule:
+      interval: monthly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

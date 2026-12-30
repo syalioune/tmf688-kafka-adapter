@@ -1,0 +1,21 @@
+script:pre-request {
+  // Client credentials token, renewed 30 seconds before it expires. No token URL: no authentication.
+  const tokenUrl = bru.getEnvVar("tokenUrl");
+  if (tokenUrl) {
+    const clientId = bru.getEnvVar("clientId");
+    const owner = tokenUrl + " " + clientId;
+    if (bru.getVar("tokenOwner") !== owner || !(bru.getVar("tokenExpiry") > Date.now())) {
+      const answer = await bru.sendRequest({
+        method: "POST",
+        url: tokenUrl,
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        data: "grant_type=client_credentials&client_id=" + encodeURIComponent(clientId)
+          + "&client_secret=" + encodeURIComponent(bru.getEnvVar("clientSecret"))
+      });
+      bru.setVar("accessToken", answer.data.access_token);
+      bru.setVar("tokenExpiry", Date.now() + (answer.data.expires_in - 30) * 1000);
+      bru.setVar("tokenOwner", owner);
+    }
+    req.setHeader("Authorization", "Bearer " + bru.getVar("accessToken"));
+  }
+}

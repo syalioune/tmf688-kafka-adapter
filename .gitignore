@@ -1,0 +1,21 @@
+target/
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+.factorypath
+# Python virtual environments
+.venv/
+venv/
+pyvenv.cfg
+# Personal Claude Code settings
+.claude/
+.DS_Store
+.env
+*.log
+# Local IDE tooling that records terminal sessions
+.github/modernize/
+# MkDocs output
+site/

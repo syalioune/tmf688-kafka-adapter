@@ -1,0 +1,748 @@
+{
+  "info": {
+    "_postman_id": "119c7aa5-ef06-54c4-ab8f-ef28e9697664",
+    "name": "TMF688 Kafka adapter",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Topics",
+      "item": [
+        {
+          "name": "Create topic",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"topicId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/topic",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "topic"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo {{$timestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List topics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/topic?offset=0&limit=20",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "topic"
+              ],
+              "query": [
+                {
+                  "key": "offset",
+                  "value": "0"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get topic",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/topic/{{topicId}}",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "topic",
+                "{{topicId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Subscriptions",
+      "item": [
+        {
+          "name": "Subscribe a listener",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"hubId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/topic/{{topicId}}/hub",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "topic",
+                "{{topicId}}",
+                "hub"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"callback\": \"{{callbackUrl}}\",\n  \"query\": \"eventType=ProductCreateEvent,ProductDeleteEvent\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List subscriptions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/topic/{{topicId}}/hub",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "topic",
+                "{{topicId}}",
+                "hub"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get subscription and its status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/topic/{{topicId}}/hub/{{hubId}}",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "topic",
+                "{{topicId}}",
+                "hub",
+                "{{hubId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Events",
+      "item": [
+        {
+          "name": "Publish an event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"eventId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/topic/{{topicId}}/event",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "topic",
+                "{{topicId}}",
+                "event"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventType\": \"ProductCreateEvent\",\n  \"domain\": \"Commercial\",\n  \"priority\": \"1\",\n  \"correlationId\": \"demo-1\",\n  \"event\": {\n    \"product\": {\n      \"id\": \"P-42\",\n      \"name\": \"Fibre 1G\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Publish an event the listener filters out",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/topic/{{topicId}}/event",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "topic",
+                "{{topicId}}",
+                "event"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventType\": \"ProductAttributeValueChangeEvent\",\n  \"domain\": \"Commercial\",\n  \"priority\": \"1\",\n  \"correlationId\": \"demo-1\",\n  \"event\": {\n    \"product\": {\n      \"id\": \"P-42\",\n      \"name\": \"Fibre 1G\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Publish with an idempotency key",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"idempotencyKey\", \"demo-\" + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/topic/{{topicId}}/event",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "topic",
+                "{{topicId}}",
+                "event"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventType\": \"ProductDeleteEvent\",\n  \"domain\": \"Commercial\",\n  \"priority\": \"1\",\n  \"correlationId\": \"demo-1\",\n  \"event\": {\n    \"product\": {\n      \"id\": \"P-42\",\n      \"name\": \"Fibre 1G\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Retry with the same idempotency key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"nothing new is published\", () => pm.response.to.have.header(\"Idempotency-Replayed\", \"true\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/topic/{{topicId}}/event",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "topic",
+                "{{topicId}}",
+                "event"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventType\": \"ProductDeleteEvent\",\n  \"domain\": \"Commercial\",\n  \"priority\": \"1\",\n  \"correlationId\": \"demo-1\",\n  \"event\": {\n    \"product\": {\n      \"id\": \"P-42\",\n      \"name\": \"Fibre 1G\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Read recent events with a filter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/topic/{{topicId}}/event?eventType=ProductCreateEvent&limit=10",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "topic",
+                "{{topicId}}",
+                "event"
+              ],
+              "query": [
+                {
+                  "key": "eventType",
+                  "value": "ProductCreateEvent"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get an event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/topic/{{topicId}}/event/{{eventId}}",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "topic",
+                "{{topicId}}",
+                "event",
+                "{{eventId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Topic notifications",
+      "item": [
+        {
+          "name": "Subscribe to topic notifications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"notificationHubId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/hub",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "hub"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"callback\": \"{{callbackUrl}}\",\n  \"query\": \"eventType=TopicCreateEvent,TopicDeleteEvent\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List notification subscriptions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/hub",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "hub"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get a notification subscription",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/hub/{{notificationHubId}}",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "hub",
+                "{{notificationHubId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Clean up",
+      "item": [
+        {
+          "name": "Delete the notification subscription",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/hub/{{notificationHubId}}",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "hub",
+                "{{notificationHubId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete the subscription",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/topic/{{topicId}}/hub/{{hubId}}",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "topic",
+                "{{topicId}}",
+                "hub",
+                "{{hubId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete the topic",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/topic/{{topicId}}",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "topic",
+                "{{topicId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Client credentials token, renewed 30 seconds before it expires. No token URL: no authentication.",
+          "const tokenUrl = pm.environment.get(\"tokenUrl\");",
+          "if (tokenUrl) {",
+          "    const vars = pm.collectionVariables;",
+          "    const clientId = pm.environment.get(\"clientId\");",
+          "    const owner = tokenUrl + \" \" + clientId;",
+          "    const authorize = () => pm.request.headers.upsert({ key: \"Authorization\", value: \"Bearer \" + vars.get(\"accessToken\") });",
+          "    if (vars.get(\"tokenOwner\") === owner && Number(vars.get(\"tokenExpiry\")) > Date.now()) {",
+          "        authorize();",
+          "    } else {",
+          "        pm.sendRequest({",
+          "            url: tokenUrl,",
+          "            method: \"POST\",",
+          "            header: { \"Content-Type\": \"application/x-www-form-urlencoded\" },",
+          "            body: {",
+          "                mode: \"urlencoded\",",
+          "                urlencoded: [",
+          "                    { key: \"grant_type\", value: \"client_credentials\" },",
+          "                    { key: \"client_id\", value: clientId },",
+          "                    { key: \"client_secret\", value: pm.environment.get(\"clientSecret\") }",
+          "                ]",
+          "            }",
+          "        }, (error, answer) => {",
+          "            if (error || answer.code !== 200) {",
+          "                throw new Error(\"No access token: \" + (error || answer.text()));",
+          "            }",
+          "            vars.set(\"accessToken\", answer.json().access_token);",
+          "            vars.set(\"tokenExpiry\", Date.now() + (answer.json().expires_in - 30) * 1000);",
+          "            vars.set(\"tokenOwner\", owner);",
+          "            authorize();",
+          "        });",
+          "    }",
+          "}"
+        ]
+      }
+    }
+  ]
+}

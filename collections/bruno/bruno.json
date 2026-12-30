@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "TMF688 Kafka adapter",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

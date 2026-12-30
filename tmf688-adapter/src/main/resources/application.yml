@@ -1,0 +1,135 @@
+server:
+  shutdown: graceful
+
+spring:
+  application:
+    name: tmf688-adapter
+  threads:
+    virtual:
+      enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        linger.ms: 5
+        max.block.ms: 5000
+        delivery.timeout.ms: 9000
+        request.timeout.ms: 5000
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      enable-auto-commit: false
+    admin:
+      fail-fast: true
+
+tmf688:
+  api:
+    public-base-url: ${TMF688_PUBLIC_BASE_URL:http://localhost:8080}
+    max-request-size: 1MB
+  topics:
+    kafka-prefix: tmf688.
+    partitions: ${TMF688_TOPIC_PARTITIONS:3}
+    replication-factor: ${TMF688_TOPIC_RF:1}
+    registry-topic: tmf688.registry.topic
+    notification-topic: tmf688.registry.notifications   # TopicCreateEvent/TopicDeleteEvent for /hub listeners
+    registry-replication-factor: ${TMF688_TOPIC_RF:1}
+    delete-kafka-topic: false
+  storage:
+    type: ${TMF688_STORAGE_TYPE:kafka}             # kafka | postgres (topics, hubs, idempotency; events stay in Kafka)
+    postgres:
+      url: ${TMF688_POSTGRES_URL:}                 # jdbc:postgresql://host:5432/tmf688
+      username: ${TMF688_POSTGRES_USERNAME:}
+      password: ${TMF688_POSTGRES_PASSWORD:}
+      max-pool-size: 10
+      initialize-schema: true                      # false = apply tmf688-postgres.sql yourself
+      reconcile-interval: 30s
+      pending-timeout: 2m
+  idempotency:
+    enabled: ${TMF688_IDEMPOTENCY_ENABLED:true}    # honours the optional Idempotency-Key header
+    ttl: ${TMF688_IDEMPOTENCY_TTL:24h}
+    claim-timeout: 2m
+    topic: tmf688.registry.idempotency             # kafka storage only
+    max-entries: 100000                            # kafka storage only, held in memory
+  events:
+    publish-timeout: 10s
+    default-retrieve-limit: 50
+    max-retrieve-limit: 500
+    retrieve-scan-depth: 2000
+    retrieve-timeout: 5s
+    max-concurrent-reads: 8
+    cloud-events-source: urn:tmf688:adapter
+  connect:
+    url: ${KAFKA_CONNECT_URL:http://localhost:8083}
+    flavour: ${TMF688_HTTP_SINK_FLAVOUR:aiven}   # aiven | confluent
+    connector-prefix: tmf688-hub-
+    tasks-max: 1                                  # >1 trades per-key ordering for throughput
+    max-retries: 10
+    retry-backoff-ms: 3000
+    dlq-prefix: tmf688.dlq.
+    dlq-replication-factor: ${TMF688_TOPIC_RF:1}
+    worker-bootstrap-servers: ${CONNECT_WORKER_BOOTSTRAP_SERVERS:}
+    username: ${KAFKA_CONNECT_USERNAME:}
+    password: ${KAFKA_CONNECT_PASSWORD:}
+    # extra-config:                               # merged into every hub connector
+    #   http.authorization.type: static
+    #   http.headers.authorization: "Bearer ${LISTENER_TOKEN}"
+  security:
+    enabled: ${TMF688_SECURITY_ENABLED:false}      # true = require OIDC access tokens
+    issuer-uri: ${TMF688_OIDC_ISSUER_URI:}
+    jwk-set-uri: ${TMF688_OIDC_JWK_SET_URI:}
+    audience: ${TMF688_OIDC_AUDIENCE:}
+    authorities-claim: ${TMF688_OIDC_AUTHORITIES_CLAIM:scope}   # Keycloak realm roles: realm_access.roles
+    # authorities: { read: tmf688:read, publish: tmf688:publish, subscribe: tmf688:subscribe, admin: tmf688:admin, metrics: tmf688:metrics }
+  tenancy:
+    enabled: ${TMF688_TENANCY_ENABLED:false}        # true = topics and hubs are isolated per tenant
+    strategy: ${TMF688_TENANCY_STRATEGY:claim}      # claim (needs security) | header (trusted gateway only)
+    claim: ${TMF688_TENANCY_CLAIM:tenant}
+    header: ${TMF688_TENANCY_HEADER:X-Tenant-Id}
+    default-tenant: ${TMF688_TENANCY_DEFAULT_TENANT:default}   # owns what was created without tenancy
+    require-known: false                          # true = only the default and listed tenants
+    quotas: { max-topics: 0, max-hubs: 0 }        # 0 = unlimited
+    # tenants:
+    #   acme:
+    #     max-topics: 20
+    #     max-hubs: 50
+    #     allowed-hosts: ["*.acme.example.com"]
+    #     extra-config:                           # merged over connect.extra-config
+    #       http.headers.authorization: "Bearer ${file:/opt/secrets/acme.properties:token}"
+  ui:
+    enabled: ${TMF688_UI_ENABLED:false}           # true = web console under /ui/
+    oidc:                                         # console sign-in, needs security.enabled
+      client-id: ${TMF688_UI_OIDC_CLIENT_ID:}     # public client using PKCE; blank = users paste a token
+      scope: ${TMF688_UI_OIDC_SCOPE:openid profile}
+      extra-origins: ${TMF688_UI_OIDC_EXTRA_ORIGINS:}   # provider endpoints outside the issuer's origin
+  callback:
+    allow-http: ${TMF688_CALLBACK_ALLOW_HTTP:false}
+    block-private-networks: ${TMF688_CALLBACK_BLOCK_PRIVATE:true}
+    allowed-hosts: []                             # e.g. ["*.partner.example.com"]
+
+springdoc:
+  api-docs:
+    enabled: ${TMF688_OPENAPI_ENABLED:true}
+  swagger-ui:
+    enabled: ${TMF688_OPENAPI_ENABLED:true}
+  paths-to-match: /tmf-api/event/v4/**   # the legacy alias is left out
+
+management:
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true        # needed for latency quantiles
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,topicRegistry

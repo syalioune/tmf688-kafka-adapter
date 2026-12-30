@@ -1,0 +1,184 @@
+{
+  "realm": "tmf688",
+  "enabled": true,
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      {
+        "name": "tmf688:read"
+      },
+      {
+        "name": "tmf688:publish"
+      },
+      {
+        "name": "tmf688:subscribe"
+      },
+      {
+        "name": "tmf688:admin"
+      },
+      {
+        "name": "tmf688:metrics"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "tmf688-admin",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "tmf688-admin-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "adapter-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "tmf688-adapter",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "tmf688-reader",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "tmf688-reader-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "adapter-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "tmf688-adapter",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "tmf688-metrics",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "tmf688-metrics-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "adapter-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "tmf688-adapter",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "tmf688-console",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8080/ui/index.html"
+      ],
+      "webOrigins": [
+        "http://localhost:8080"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "protocolMappers": [
+        {
+          "name": "adapter-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "tmf688-adapter",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-tmf688-admin",
+      "enabled": true,
+      "serviceAccountClientId": "tmf688-admin",
+      "realmRoles": [
+        "tmf688:read",
+        "tmf688:publish",
+        "tmf688:subscribe",
+        "tmf688:admin",
+        "tmf688:metrics"
+      ]
+    },
+    {
+      "username": "service-account-tmf688-reader",
+      "enabled": true,
+      "serviceAccountClientId": "tmf688-reader",
+      "realmRoles": [
+        "tmf688:read"
+      ]
+    },
+    {
+      "username": "service-account-tmf688-metrics",
+      "enabled": true,
+      "serviceAccountClientId": "tmf688-metrics",
+      "realmRoles": [
+        "tmf688:metrics"
+      ]
+    },
+    {
+      "username": "console-admin",
+      "enabled": true,
+      "email": "console-admin@example.com",
+      "emailVerified": true,
+      "firstName": "Console",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "console-admin",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "tmf688:read",
+        "tmf688:publish",
+        "tmf688:subscribe",
+        "tmf688:admin"
+      ]
+    },
+    {
+      "username": "console-reader",
+      "enabled": true,
+      "email": "console-reader@example.com",
+      "emailVerified": true,
+      "firstName": "Console",
+      "lastName": "Reader",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "console-reader",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "tmf688:read"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+meta {
+  name: Read recent events with a filter
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{apiUrl}}/topic/{{topicId}}/event?eventType=ProductCreateEvent&limit=10
+  body: none
+  auth: none
+}
+
+params:query {
+  eventType: ProductCreateEvent
+  limit: 10
+}
+
+assert {
+  res.status: eq 200
+}

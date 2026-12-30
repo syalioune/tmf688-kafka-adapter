@@ -1,0 +1,15 @@
+meta {
+  name: List notification subscriptions
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{apiUrl}}/hub
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TMF688 console</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="#/">TMF688 console</a>
+    <form id="connection" autocomplete="off">
+      <label id="token-field" hidden>Access token
+        <input id="token" type="password" spellcheck="false" placeholder="paste a bearer token">
+      </label>
+      <label id="tenant-field" hidden>Tenant
+        <input id="tenant" spellcheck="false">
+      </label>
+      <button id="apply" type="submit" hidden>Apply</button>
+    </form>
+    <div id="session" class="row" hidden>
+      <span id="user" class="muted"></span>
+      <button id="sign-in" type="button" class="primary">Sign in</button>
+      <button id="sign-out" type="button">Sign out</button>
+    </div>
+  </header>
+  <div id="message" role="status" aria-live="polite" hidden></div>
+  <main id="view"></main>
+  <dialog id="confirm">
+    <form method="dialog">
+      <p id="confirm-text"></p>
+      <menu>
+        <button value="cancel">Cancel</button>
+        <button value="ok" class="danger">Delete</button>
+      </menu>
+    </form>
+  </dialog>
+  <noscript>The console needs JavaScript.</noscript>
+  <script src="app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+meta {
+  name: Retry with the same idempotency key
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{apiUrl}}/topic/{{topicId}}/event
+  body: json
+  auth: none
+}
+
+headers {
+  Idempotency-Key: {{idempotencyKey}}
+}
+
+body:json {
+  {
+    "eventType": "ProductDeleteEvent",
+    "domain": "Commercial",
+    "priority": "1",
+    "correlationId": "demo-1",
+    "event": {
+      "product": {
+        "id": "P-42",
+        "name": "Fibre 1G"
+      }
+    }
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.headers["idempotency-replayed"]: eq "true"
+}

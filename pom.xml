@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd"
+         child.project.url.inherit.append.path="false">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.2</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.syalioune.tmf688</groupId>
+    <artifactId>tmf688-kafka-adapter-parent</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>TMF688 Kafka adapter (parent)</name>
+    <description>TMF688 Event Management API on top of Apache Kafka, with webhook delivery through Kafka Connect.</description>
+    <url>https://github.com/syalioune/tmf688-kafka-adapter</url>
+    <inceptionYear>2026</inceptionYear>
+
+    <licenses>
+        <license>
+            <name>Apache-2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+    <developers>
+        <developer>
+            <name>The tmf688-kafka-adapter contributors</name>
+        </developer>
+    </developers>
+    <scm child.scm.connection.inherit.append.path="false"
+         child.scm.developerConnection.inherit.append.path="false"
+         child.scm.url.inherit.append.path="false">
+        <connection>scm:git:https://github.com/syalioune/tmf688-kafka-adapter.git</connection>
+        <developerConnection>scm:git:https://github.com/syalioune/tmf688-kafka-adapter.git</developerConnection>
+        <url>https://github.com/syalioune/tmf688-kafka-adapter</url>
+    </scm>
+
+    <modules>
+        <module>tmf688-connect-smt</module>
+        <module>tmf688-adapter</module>
+    </modules>
+
+    <properties>
+        <java.version>25</java.version>
+        <!-- Kafka version used by the Connect plugin; align with your Connect workers. -->
+        <kafka-connect.version>4.1.0</kafka-connect.version>
+        <springdoc.version>3.2.1</springdoc.version>
+        <!-- Reproducible builds; set to the release date when cutting a release. -->
+        <project.build.outputTimestamp>2026-12-28T13:59:49Z</project.build.outputTimestamp>
+    </properties>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>build-requirements</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[25,)</version>
+                                </requireJavaVersion>
+                                <requireMavenVersion>
+                                    <version>[3.9,)</version>
+                                </requireMavenVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

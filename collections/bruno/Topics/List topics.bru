@@ -1,0 +1,20 @@
+meta {
+  name: List topics
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{apiUrl}}/topic?offset=0&limit=20
+  body: none
+  auth: none
+}
+
+params:query {
+  offset: 0
+  limit: 20
+}
+
+assert {
+  res.status: eq 200
+}

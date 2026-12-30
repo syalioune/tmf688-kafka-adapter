@@ -1,0 +1,15 @@
+meta {
+  name: Delete the notification subscription
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{apiUrl}}/hub/{{notificationHubId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 204
+}
