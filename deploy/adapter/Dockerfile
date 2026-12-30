@@ -1,5 +1,5 @@
 # Build context: repository root  ->  docker build -f deploy/adapter/Dockerfile .
-FROM maven:3.9-eclipse-temurin-25 AS build
+FROM maven:3.10.2-eclipse-temurin-27 AS build
 WORKDIR /src
 COPY pom.xml .
 COPY tmf688-connect-smt/pom.xml tmf688-connect-smt/pom.xml
