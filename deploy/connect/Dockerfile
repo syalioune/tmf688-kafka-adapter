@@ -1,7 +1,7 @@
 # Kafka Connect worker with the Aiven HTTP sink and the TMF688 header predicate.
 # Build context: repository root  ->  docker build -f deploy/connect/Dockerfile .
 
-FROM maven:3.9-eclipse-temurin-25 AS smt
+FROM maven:3.10.2-eclipse-temurin-27 AS smt
 WORKDIR /src
 COPY pom.xml .
 COPY tmf688-connect-smt tmf688-connect-smt
