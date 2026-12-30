@@ -8,7 +8,7 @@ COPY tmf688-connect-smt tmf688-connect-smt
 COPY tmf688-adapter/pom.xml tmf688-adapter/pom.xml
 RUN mvn -q -B -pl tmf688-connect-smt -am package -DskipTests
 
-FROM apache/kafka:4.1.0
+FROM apache/kafka:4.4.0
 LABEL org.opencontainers.image.licenses="Apache-2.0" \
       org.opencontainers.image.title="tmf688-connect"
 # Check the asset name on https://github.com/Aiven-Open/http-connector-for-apache-kafka/releases
