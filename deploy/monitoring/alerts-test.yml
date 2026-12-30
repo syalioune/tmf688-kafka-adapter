@@ -1,0 +1,92 @@
+# promtool test rules alerts-test.yml
+rule_files:
+  - alerts.yml
+evaluation_interval: 1m
+
+tests:
+  - name: dead letters, failed task and lag of an existing hub only
+    interval: 1m
+    input_series:
+      - series: 'kafka_connect_task_status{job="tmf688-connect", connector="tmf688-hub-a", task="0", status="failed"}'
+        values: '1x20'
+      - series: 'kafka_connect_task_error_deadletterqueue_produce_requests_total{job="tmf688-connect", connector="tmf688-hub-a", task="0"}'
+        values: '0 0 0 1x17'
+      - series: 'kafka_consumergroup_lag{job="tmf688-kafka-exporter", consumergroup="connect-tmf688-hub-a", topic="t", partition="0"}'
+        values: '900x20'
+      - series: 'kafka_consumergroup_lag{job="tmf688-kafka-exporter", consumergroup="connect-tmf688-hub-a", topic="t", partition="1"}'
+        values: '200x20'
+      - series: 'kafka_consumergroup_lag{job="tmf688-kafka-exporter", consumergroup="connect-tmf688-hub-deleted", topic="t", partition="0"}'
+        values: '5000x20'
+    promql_expr_test:
+      - expr: tmf688:hub_consumer_lag:sum
+        eval_time: 15m
+        exp_samples:
+          - labels: 'tmf688:hub_consumer_lag:sum{connector="tmf688-hub-a"}'
+            value: 1100
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: Tmf688HubDeadLetters
+        exp_alerts:
+          - exp_labels: {severity: warning, job: tmf688-connect, connector: tmf688-hub-a, task: "0"}
+            exp_annotations:
+              summary: "tmf688-hub-a gave up on events and dead-lettered them"
+              description: "Usually the callback is unreachable or rejects the event. The hub keeps RUNNING. Events are in the hub dead letter topic (tmf688.dlq.*)."
+      - eval_time: 19m
+        alertname: Tmf688HubDeadLetters
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: Tmf688HubTaskFailed
+        exp_alerts:
+          - exp_labels: {severity: critical, job: tmf688-connect, connector: tmf688-hub-a, task: "0", status: failed}
+            exp_annotations:
+              summary: "Delivery stopped for tmf688-hub-a"
+              description: "The task stays failed until restarted: POST /connectors/tmf688-hub-a/restart?includeTasks=true&onlyFailed=true"
+      - eval_time: 15m
+        alertname: Tmf688HubLagHigh
+        exp_alerts:
+          - exp_labels: {severity: warning, connector: tmf688-hub-a}
+            exp_annotations:
+              summary: "tmf688-hub-a is 1100 events behind"
+              description: "The listener is slower than the publish rate, or failing and being retried."
+
+  - name: adapter health
+    interval: 1m
+    input_series:
+      - series: 'up{job="tmf688-adapter", instance="a"}'
+        values: '1x10'
+      - series: 'tmf688_topic_registry_healthy{job="tmf688-adapter", instance="a"}'
+        values: '0x10'
+      - series: 'http_server_requests_seconds_count{job="tmf688-adapter", uri="/tmf-api/x", status="503"}'
+        values: '0+10x30'
+      - series: 'http_server_requests_seconds_count{job="tmf688-adapter", uri="/tmf-api/x", status="201"}'
+        values: '0+90x30'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: Tmf688AdapterDown
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: Tmf688TopicRegistryUnhealthy
+        exp_alerts:
+          - exp_labels: {severity: critical, job: tmf688-adapter, instance: a}
+            exp_annotations:
+              summary: "Topic registry reader of a is failing"
+              description: "The instance is not ready and may serve a stale list of topics."
+      - eval_time: 20m
+        alertname: Tmf688HighServerErrorRate
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: "More than 5% of API requests fail with a 5xx"
+              description: "502/503 point to Kafka or Kafka Connect; see the adapter logs."
+
+  - name: a missing job is reported
+    interval: 1m
+    input_series: []
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: Tmf688ConnectDown
+        exp_alerts:
+          - exp_labels: {severity: critical, job: tmf688-connect}
+            exp_annotations:
+              summary: "A Kafka Connect worker cannot be scraped"
+              description: "Delivery may be stopped, and the other delivery alerts are blind."

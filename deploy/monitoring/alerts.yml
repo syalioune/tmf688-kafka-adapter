@@ -1,0 +1,117 @@
+# Prometheus rules for the TMF688 adapter. Job names must match the scrape config (see prometheus.yml).
+# Thresholds are starting points. Routing (Alertmanager) is up to the operator.
+# Tests: alerts-test.yml. Connector names assume the default tmf688.connect.connector-prefix (tmf688-hub-).
+groups:
+  - name: tmf688-recording
+    rules:
+      # Lag per existing hub. Consumer groups outlive their deleted hub and would otherwise lag forever,
+      # hence the join with the connectors Connect currently runs. -1 means "nothing committed yet".
+      - record: tmf688:hub_consumer_lag:sum
+        # The tenant label only appears on hubs named tmf688-hub-<tenant>-<uuid> (multi-tenancy).
+        expr: >-
+          label_replace(
+            sum by (connector) (
+              label_replace(kafka_consumergroup_lag{job="tmf688-kafka-exporter", consumergroup=~"connect-tmf688-hub-.*"} >= 0,
+                "connector", "$1", "consumergroup", "connect-(.*)")
+            )
+            and on (connector) group by (connector) (kafka_connect_task_status{job="tmf688-connect"}),
+            "tenant", "$1", "connector", "tmf688-hub-(.+)-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+
+  - name: tmf688-adapter
+    rules:
+      - alert: Tmf688AdapterDown
+        expr: up{job="tmf688-adapter"} == 0 or absent(up{job="tmf688-adapter"})
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "An adapter instance cannot be scraped"
+          description: "Check the instance and, with OIDC enabled, the scraper's token (tmf688:metrics)."
+
+      - alert: Tmf688TopicRegistryUnhealthy
+        expr: tmf688_topic_registry_healthy == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "Topic registry reader of {{ $labels.instance }} is failing"
+          description: "The instance is not ready and may serve a stale list of topics."
+
+      - alert: Tmf688HighServerErrorRate
+        expr: >-
+          sum(rate(http_server_requests_seconds_count{job="tmf688-adapter", uri=~"/tmf-api/.*", status=~"5.."}[5m]))
+          / sum(rate(http_server_requests_seconds_count{job="tmf688-adapter", uri=~"/tmf-api/.*"}[5m])) > 0.05
+        for: 10m
+        labels: {severity: critical}
+        annotations:
+          summary: "More than 5% of API requests fail with a 5xx"
+          description: "502/503 point to Kafka or Kafka Connect; see the adapter logs."
+
+      - alert: Tmf688SlowPublish
+        expr: >-
+          histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job="tmf688-adapter",
+          method="POST", uri=~"/tmf-api/(event|eventManagement)/v4/topic/.topicId./event"}[5m]))) > 1
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "95th percentile of event publication is above 1s"
+
+      - alert: Tmf688ProducerErrors
+        expr: sum by (instance) (rate(kafka_producer_record_error_total{job="tmf688-adapter"}[5m])) > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.instance }} fails to write records to Kafka"
+
+      - alert: Tmf688HeapNearLimit
+        expr: >-
+          sum by (instance) (jvm_memory_used_bytes{job="tmf688-adapter", area="heap"})
+          / sum by (instance) (jvm_memory_max_bytes{job="tmf688-adapter", area="heap"} > 0) > 0.9
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "Heap of {{ $labels.instance }} above 90% for 15 minutes"
+
+  - name: tmf688-delivery
+    rules:
+      - alert: Tmf688ConnectDown
+        expr: up{job="tmf688-connect"} == 0 or absent(up{job="tmf688-connect"})
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "A Kafka Connect worker cannot be scraped"
+          description: "Delivery may be stopped, and the other delivery alerts are blind."
+
+      - alert: Tmf688LagExporterDown
+        expr: up{job="tmf688-kafka-exporter"} == 0 or absent(up{job="tmf688-kafka-exporter"})
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Consumer lag exporter is down: hub lag is not monitored"
+
+      - alert: Tmf688HubTaskFailed
+        expr: kafka_connect_task_status{connector=~"tmf688-hub-.*", status="failed"} == 1
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "Delivery stopped for {{ $labels.connector }}"
+          description: "The task stays failed until restarted: POST /connectors/{{ $labels.connector }}/restart?includeTasks=true&onlyFailed=true"
+
+      - alert: Tmf688HubDeadLetters
+        expr: increase(kafka_connect_task_error_deadletterqueue_produce_requests_total{connector=~"tmf688-hub-.*"}[10m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.connector }} gave up on events and dead-lettered them"
+          description: "Usually the callback is unreachable or rejects the event. The hub keeps RUNNING. Events are in the hub dead letter topic (tmf688.dlq.*)."
+
+      - alert: Tmf688DeadLetterWriteFailed
+        expr: increase(kafka_connect_task_error_deadletterqueue_produce_failures_total{connector=~"tmf688-hub-.*"}[10m]) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.connector }} could not write to its dead letter topic: events may be lost"
+
+      - alert: Tmf688HubLagHigh
+        expr: tmf688:hub_consumer_lag:sum > 1000
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.connector }} is {{ $value }} events behind"
+          description: "The listener is slower than the publish rate, or failing and being retried."

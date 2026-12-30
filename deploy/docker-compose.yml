@@ -1,0 +1,154 @@
+# Local stack: Kafka (KRaft), Kafka Connect (Aiven HTTP sink + TMF688 predicate), adapter with OIDC (Keycloak) and
+# PostgreSQL storage, echo listener, and Kafbat UI and pgweb to look inside.
+# Demo only: fixed passwords and client secrets, plain HTTP, no volumes, and tools without a login, so every port is
+# bound to the loopback interface.
+#   docker compose -f deploy/docker-compose.yml up -d --build
+#   deploy/smoke-test.sh
+# Variants: docker-compose.no-auth.yml (no Keycloak), docker-compose.kafka-storage.yml (no PostgreSQL),
+# docker-compose.monitoring.yml (Prometheus and Grafana).
+name: tmf688
+
+services:
+  kafka:
+    image: apache/kafka:4.1.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    ports:
+      - "127.0.0.1:29092:29092"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  connect:
+    build:
+      context: ..
+      dockerfile: deploy/connect/Dockerfile
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8083:8083"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/connector-plugins | grep -q HttpSinkConnector"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  adapter:
+    build:
+      context: ..
+      dockerfile: deploy/adapter/Dockerfile
+    depends_on:
+      kafka:
+        condition: service_healthy
+      connect:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_CONNECT_URL: http://connect:8083
+      TMF688_PUBLIC_BASE_URL: http://localhost:8080
+      # Demo only: the echo listener is plain HTTP on the private compose network.
+      TMF688_CALLBACK_ALLOW_HTTP: "true"
+      TMF688_CALLBACK_BLOCK_PRIVATE: "false"
+      # Web console at http://localhost:8080/ui/
+      TMF688_UI_ENABLED: "true"
+      # Topics, hubs and idempotency records
+      TMF688_STORAGE_TYPE: postgres
+      TMF688_POSTGRES_URL: jdbc:postgresql://postgres:5432/tmf688
+      TMF688_POSTGRES_USERNAME: tmf688
+      TMF688_POSTGRES_PASSWORD: tmf688
+      TMF688_SECURITY_ENABLED: "true"
+      TMF688_OIDC_ISSUER_URI: http://localhost:8180/realms/tmf688
+      # The adapter cannot reach "localhost:8180", so it reads the keys over the compose network.
+      TMF688_OIDC_JWK_SET_URI: http://keycloak:8080/realms/tmf688/protocol/openid-connect/certs
+      TMF688_OIDC_AUDIENCE: tmf688-adapter
+      TMF688_OIDC_AUTHORITIES_CLAIM: realm_access.roles
+      # Console sign-in (console-admin / console-admin, console-reader / console-reader)
+      TMF688_UI_OIDC_CLIENT_ID: tmf688-console
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: tmf688
+      POSTGRES_USER: tmf688
+      POSTGRES_PASSWORD: tmf688
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tmf688 -d tmf688"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HEALTH_ENABLED: "true"
+      # Tokens carry this issuer, whichever URL is used to reach Keycloak.
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    volumes:
+      - ./keycloak/tmf688-realm.json:/opt/keycloak/data/import/tmf688-realm.json:ro
+    ports:
+      - "127.0.0.1:8180:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  # Kafka administration for debugging: topics, messages, consumer groups, hub connectors (http://localhost:8081).
+  # It has no authentication and can change or delete all of them: keep it on the loopback interface.
+  kafka-ui:
+    image: ghcr.io/kafbat/kafka-ui:v1.5.1
+    depends_on:
+      kafka:
+        condition: service_healthy
+      connect:
+        condition: service_healthy
+    environment:
+      KAFKA_CLUSTERS_0_NAME: tmf688
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_NAME: connect
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS: http://connect:8083
+    ports:
+      - "127.0.0.1:8081:8080"
+
+  # Database browser for debugging (http://localhost:8082). No authentication, full access: loopback only.
+  pgweb:
+    image: sosedoff/pgweb:0.17.0
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGWEB_DATABASE_URL: postgres://tmf688:tmf688@postgres:5432/tmf688?sslmode=disable
+    ports:
+      - "127.0.0.1:8082:8081"
+
+  # Logs every request it receives: docker compose -f deploy/docker-compose.yml logs -f listener
+  listener:
+    image: mendhak/http-https-echo:37
+    environment:
+      HTTP_PORT: 8080
+      LOG_IGNORE_PATH: /health
+    ports:
+      - "127.0.0.1:8090:8080"

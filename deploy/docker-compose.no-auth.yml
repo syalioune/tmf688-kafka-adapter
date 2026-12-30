@@ -1,0 +1,14 @@
+# Turns authentication off and leaves Keycloak out.
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.no-auth.yml up -d --build
+#   AUTH=false deploy/smoke-test.sh
+services:
+  adapter:
+    depends_on:
+      keycloak: !reset null
+    environment:
+      TMF688_SECURITY_ENABLED: "false"
+      TMF688_UI_OIDC_CLIENT_ID: ""
+
+  # Never started: no command enables this profile.
+  keycloak:
+    profiles: [disabled]

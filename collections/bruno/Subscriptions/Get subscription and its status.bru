@@ -1,0 +1,15 @@
+meta {
+  name: Get subscription and its status
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{apiUrl}}/topic/{{topicId}}/hub/{{hubId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

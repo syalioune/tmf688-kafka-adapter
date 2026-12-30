@@ -1,0 +1,10 @@
+tmf688-kafka-adapter
+Copyright 2026 The tmf688-kafka-adapter contributors
+
+This product is licensed under the Apache License, Version 2.0.
+
+TM Forum and TMF688 are references to specifications published by TM Forum.
+This project is not affiliated with, endorsed by or certified by TM Forum.
+
+tmf688-adapter/src/test/resources/conformance/TMF688-Event-v4.0.0.swagger.json is the unmodified API definition from
+https://github.com/tmforum-apis/TMF688-Event (Apache License 2.0), Copyright TM Forum. It is used by the tests only.

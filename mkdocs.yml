@@ -1,0 +1,55 @@
+site_name: TMF688 Kafka adapter
+site_description: TMF688 Event Management API on Apache Kafka
+# Set by the documentation workflow.
+site_url: !ENV [SITE_URL, ""]
+repo_url: !ENV [REPO_URL, ""]
+edit_uri: !ENV [EDIT_URI, ""]
+strict: true
+exclude_docs: |
+  requirements.txt
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - User manual:
+      - Getting started: user-manual/getting-started.md
+      - Web console: user-manual/web-console.md
+      - Bruno and Postman: user-manual/api-collections.md
+      - Topics and events: user-manual/topics-and-events.md
+      - Subscriptions: user-manual/subscriptions.md
+      - Idempotent writes: user-manual/idempotency.md
+      - Authentication: user-manual/authentication.md
+      - Multi-tenancy: user-manual/multi-tenancy.md
+  - Specifications:
+      - API reference: specs/api.md
+      - Storage: specs/storage.md
+      - Configuration: specs/configuration.md
+      - Conformance: conformance.md
+  - Operations: operations.md
+  - Architecture: implementation-plan.md
+  - Epics and stories: epics.md

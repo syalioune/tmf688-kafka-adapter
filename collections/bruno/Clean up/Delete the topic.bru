@@ -1,0 +1,15 @@
+meta {
+  name: Delete the topic
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{apiUrl}}/topic/{{topicId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 204
+}

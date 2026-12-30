@@ -1,0 +1,38 @@
+meta {
+  name: Publish with an idempotency key
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{apiUrl}}/topic/{{topicId}}/event
+  body: json
+  auth: none
+}
+
+headers {
+  Idempotency-Key: {{idempotencyKey}}
+}
+
+body:json {
+  {
+    "eventType": "ProductDeleteEvent",
+    "domain": "Commercial",
+    "priority": "1",
+    "correlationId": "demo-1",
+    "event": {
+      "product": {
+        "id": "P-42",
+        "name": "Fibre 1G"
+      }
+    }
+  }
+}
+
+script:pre-request {
+  bru.setVar("idempotencyKey", "demo-" + Date.now());
+}
+
+assert {
+  res.status: eq 201
+}

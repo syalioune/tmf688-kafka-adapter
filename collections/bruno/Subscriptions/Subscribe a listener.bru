@@ -1,0 +1,26 @@
+meta {
+  name: Subscribe a listener
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{apiUrl}}/topic/{{topicId}}/hub
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "callback": "{{callbackUrl}}",
+    "query": "eventType=ProductCreateEvent,ProductDeleteEvent"
+  }
+}
+
+vars:post-response {
+  hubId: res.body.id
+}
+
+assert {
+  res.status: eq 201
+}

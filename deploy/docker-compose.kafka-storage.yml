@@ -1,0 +1,16 @@
+# Keeps topics, hubs and idempotency records in Kafka and leaves PostgreSQL out.
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.kafka-storage.yml up -d --build
+#   deploy/smoke-test.sh
+services:
+  adapter:
+    depends_on:
+      postgres: !reset null
+    environment:
+      TMF688_STORAGE_TYPE: kafka
+
+  # Never started: no command enables this profile.
+  postgres:
+    profiles: [disabled]
+
+  pgweb:
+    profiles: [disabled]

@@ -1,0 +1,30 @@
+meta {
+  name: Publish an event the listener filters out
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{apiUrl}}/topic/{{topicId}}/event
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "eventType": "ProductAttributeValueChangeEvent",
+    "domain": "Commercial",
+    "priority": "1",
+    "correlationId": "demo-1",
+    "event": {
+      "product": {
+        "id": "P-42",
+        "name": "Fibre 1G"
+      }
+    }
+  }
+}
+
+assert {
+  res.status: eq 201
+}

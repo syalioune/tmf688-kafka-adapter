@@ -1,0 +1,56 @@
+# Only what the dashboards and alerts in deploy/monitoring use.
+lowercaseOutputName: false
+includeObjectNames:
+  - kafka.connect:type=connect-worker-metrics
+  - kafka.connect:type=connect-worker-metrics,connector=*
+  - kafka.connect:type=connect-worker-rebalance-metrics
+  - kafka.connect:type=connector-task-metrics,*
+  - kafka.connect:type=sink-task-metrics,*
+  - kafka.connect:type=task-error-metrics,*
+rules:
+  # The status is a string: exposed as a label on a constant 1.
+  - pattern: 'kafka.connect<type=connector-task-metrics, connector=(.+), task=(\d+)><>status: (.+)'
+    name: kafka_connect_task_status
+    type: GAUGE
+    value: 1
+    labels:
+      connector: "$1"
+      task: "$2"
+      status: "$3"
+  - pattern: 'kafka.connect<type=connect-worker-metrics><>(connector-count|task-count): (.+)'
+    name: kafka_connect_worker_$1
+    type: GAUGE
+    value: $2
+  - pattern: 'kafka.connect<type=connect-worker-metrics, connector=(.+)><>connector-(failed|running)-task-count: (.+)'
+    name: kafka_connect_connector_$2_tasks
+    type: GAUGE
+    value: $3
+    labels:
+      connector: "$1"
+  - pattern: 'kafka.connect<type=connect-worker-rebalance-metrics><>rebalancing: (.+)'
+    name: kafka_connect_worker_rebalancing
+    type: GAUGE
+    value: 1
+    labels:
+      rebalancing: "$1"
+  - pattern: 'kafka.connect<type=sink-task-metrics, connector=(.+), task=(\d+)><>(sink-record-read-total|sink-record-send-total): (.+)'
+    name: kafka_connect_$3
+    type: COUNTER
+    value: $4
+    labels:
+      connector: "$1"
+      task: "$2"
+  - pattern: 'kafka.connect<type=sink-task-metrics, connector=(.+), task=(\d+)><>put-batch-avg-time-ms: (.+)'
+    name: kafka_connect_put_batch_avg_time_ms
+    type: GAUGE
+    value: $3
+    labels:
+      connector: "$1"
+      task: "$2"
+  - pattern: 'kafka.connect<type=task-error-metrics, connector=(.+), task=(\d+)><>(total-record-errors|total-record-failures|total-records-skipped|total-retries|deadletterqueue-produce-requests|deadletterqueue-produce-failures): (.+)'
+    name: kafka_connect_task_error_$3
+    type: COUNTER
+    value: $4
+    labels:
+      connector: "$1"
+      task: "$2"
