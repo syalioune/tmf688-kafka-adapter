@@ -50,7 +50,7 @@
         <java.version>25</java.version>
         <!-- Kafka version used by the Connect plugin; align with your Connect workers. -->
         <kafka-connect.version>4.1.0</kafka-connect.version>
-        <springdoc.version>3.2.1</springdoc.version>
+        <springdoc.version>3.3.1</springdoc.version>
         <!-- Reproducible builds; set to the release date when cutting a release. -->
         <project.build.outputTimestamp>2026-12-28T13:59:49Z</project.build.outputTimestamp>
     </properties>
